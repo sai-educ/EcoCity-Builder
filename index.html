@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EcoCity Builder - Cool the City!</title>
+  <title>EcoCity Builder - Strategic Edition</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * {
@@ -26,30 +26,10 @@
       position: relative;
     }
 
-    /* Board Area */
-    #gameBoard {
+    /* 3D Board Container */
+    #boardCanvas {
       flex: 1;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-
-    .board-wrapper {
-      position: relative;
-      background: #f0f8ff;
-      border: 8px solid #8B4513;
-      border-radius: 20px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-      width: 90%;
-      max-width: 800px;
-      aspect-ratio: 1;
-    }
-
-    canvas#boardCanvas {
-      width: 100%;
-      height: 100%;
-      border-radius: 12px;
+      display: block;
     }
 
     /* Temperature Gauge */
@@ -61,26 +41,32 @@
       padding: 20px;
       border-radius: 15px;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-      width: 100px;
+      width: 120px;
       text-align: center;
+      z-index: 100;
     }
 
     .temp-title {
-      font-size: 0.9rem;
+      font-size: 1rem;
       font-weight: bold;
       color: #333;
       margin-bottom: 10px;
     }
 
+    .thermometer-container {
+      position: relative;
+    }
+
     .thermometer {
       position: relative;
-      width: 40px;
-      height: 200px;
+      width: 50px;
+      height: 250px;
       background: linear-gradient(to top, #4ade80 0%, #fbbf24 50%, #ef4444 100%);
-      border-radius: 20px;
+      border-radius: 25px;
       margin: 0 auto;
-      border: 3px solid #333;
+      border: 4px solid #333;
       overflow: hidden;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
     }
 
     .temp-mercury {
@@ -88,14 +74,58 @@
       bottom: 0;
       left: 0;
       width: 100%;
-      background: rgba(255, 255, 255, 0.7);
-      transition: height 0.5s ease;
-      border-radius: 20px 20px 0 0;
+      background: rgba(255, 255, 255, 0.8);
+      transition: height 0.8s ease;
+      border-radius: 25px 25px 0 0;
+    }
+
+    .temp-particle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .cooling-particle {
+      background: radial-gradient(circle, #4DD0E1, #81D4FA);
+      animation: floatUp 2s ease-out forwards;
+    }
+
+    .heating-particle {
+      background: radial-gradient(circle, #FF6B6B, #FF8E53);
+      animation: floatUp 2s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-100px) scale(0.3);
+        opacity: 0;
+      }
+    }
+
+    .heat-wave {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 2rem;
+      animation: heatPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes heatPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+      50% { transform: translateX(-50%) scale(1.2); opacity: 1; }
     }
 
     .temp-value {
       margin-top: 15px;
-      font-size: 1.5rem;
+      font-size: 1.8rem;
       font-weight: bold;
       color: #333;
     }
@@ -110,11 +140,12 @@
       border-radius: 15px;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
       text-align: center;
+      z-index: 100;
     }
 
     #diceCanvas {
-      width: 150px;
-      height: 150px;
+      width: 180px;
+      height: 180px;
       display: block;
       margin: 0 auto;
     }
@@ -133,7 +164,7 @@
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     }
 
-    .roll-button:hover {
+    .roll-button:hover:not(:disabled) {
       transform: translateY(-3px);
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
     }
@@ -149,14 +180,15 @@
       bottom: 20px;
       left: 20px;
       background: white;
-      padding: 20px;
+      padding: 25px;
       border-radius: 15px;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-      min-width: 250px;
+      min-width: 320px;
+      z-index: 100;
     }
 
     .action-title {
-      font-size: 1.2rem;
+      font-size: 1.3rem;
       font-weight: bold;
       color: #333;
       margin-bottom: 15px;
@@ -166,18 +198,20 @@
     .land-options {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px;
+      margin-bottom: 15px;
     }
 
     .land-btn {
-      padding: 12px;
+      padding: 15px;
       border: 3px solid transparent;
-      border-radius: 10px;
-      font-size: 0.9rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.3s ease;
       text-align: center;
+      position: relative;
     }
 
     .land-btn.forest {
@@ -211,31 +245,36 @@
     }
 
     .land-btn .emoji {
-      font-size: 1.5rem;
+      font-size: 2rem;
       display: block;
       margin-bottom: 5px;
     }
 
-    .land-btn .temp-effect {
-      font-size: 0.75rem;
-      opacity: 0.9;
-    }
-
-    /* Bee Animation */
-    @keyframes flyAround {
-      0% { transform: translate(0, 0) rotate(0deg); }
-      25% { transform: translate(10px, -10px) rotate(90deg); }
-      50% { transform: translate(0, -20px) rotate(180deg); }
-      75% { transform: translate(-10px, -10px) rotate(270deg); }
-      100% { transform: translate(0, 0) rotate(360deg); }
-    }
-
-    .bee {
+    .land-btn .count {
       position: absolute;
-      font-size: 20px;
-      animation: flyAround 3s ease-in-out infinite;
-      pointer-events: none;
-      z-index: 10;
+      top: -8px;
+      right: -8px;
+      background: #FF6B6B;
+      color: white;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+      border: 2px solid white;
+    }
+
+    .resource-info {
+      font-size: 0.75rem;
+      color: #666;
+      text-align: center;
+      margin-top: 10px;
+      padding: 8px;
+      background: #f0f0f0;
+      border-radius: 8px;
     }
 
     /* Info Panel */
@@ -244,14 +283,15 @@
       top: 20px;
       left: 20px;
       background: white;
-      padding: 20px;
+      padding: 25px;
       border-radius: 15px;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-      max-width: 300px;
+      max-width: 350px;
+      z-index: 100;
     }
 
     .game-title {
-      font-size: 1.5rem;
+      font-size: 1.8rem;
       font-weight: bold;
       color: #333;
       margin-bottom: 10px;
@@ -261,27 +301,126 @@
       background-clip: text;
     }
 
-    .game-stats {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 10px;
-      font-size: 0.9rem;
+    .game-subtitle {
+      font-size: 0.85rem;
       color: #666;
+      line-height: 1.4;
+      margin-bottom: 15px;
+    }
+
+    .game-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 15px;
     }
 
     .stat-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      text-align: center;
+      padding: 10px;
+      background: #f8f9fa;
+      border-radius: 10px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 5px;
     }
 
     .stat-value {
-      font-size: 1.3rem;
+      font-size: 1.5rem;
       font-weight: bold;
       color: #333;
     }
 
-    /* Win/Lose Modal */
+    .controls-hint {
+      margin-top: 15px;
+      padding: 10px;
+      background: #E3F2FD;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: #1976D2;
+      text-align: center;
+    }
+
+    /* Flying Icon Animation */
+    .flying-icon {
+      position: fixed;
+      font-size: 3rem;
+      pointer-events: none;
+      z-index: 999;
+      animation: flyToBoard 1s ease-out forwards;
+    }
+
+    @keyframes flyToBoard {
+      0% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(0.6) rotate(360deg);
+        opacity: 0.8;
+      }
+    }
+
+    /* Event Notification */
+    .event-notification {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 30px 40px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      z-index: 500;
+      text-align: center;
+      animation: slideIn 0.5s ease-out;
+      max-width: 500px;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translate(-50%, -50%) scale(0.8);
+        opacity: 0;
+      }
+      to {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .event-icon {
+      font-size: 4rem;
+      margin-bottom: 15px;
+    }
+
+    .event-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .event-message {
+      font-size: 1.1rem;
+      color: #666;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .event-btn {
+      padding: 12px 30px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border: none;
+      border-radius: 25px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Modal */
     .modal {
       position: fixed;
       top: 0;
@@ -317,6 +456,7 @@
       font-size: 1.2rem;
       color: #666;
       margin-bottom: 30px;
+      line-height: 1.6;
     }
 
     .modal-btn {
@@ -336,61 +476,69 @@
     <!-- Info Panel -->
     <div class="info-panel">
       <div class="game-title">🌱 EcoCity Builder</div>
-      <p style="font-size: 0.85rem; color: #666; line-height: 1.4;">
-        Make sustainable choices to cool the city and increase biodiversity!
-      </p>
+      <div class="game-subtitle">
+        Make strategic choices to cool the city! Drag to rotate board.
+      </div>
       <div class="game-stats">
         <div class="stat-item">
-          <span style="font-size: 0.8rem; color: #666;">Position</span>
-          <span class="stat-value" id="positionStat">1</span>
+          <div class="stat-label">Square</div>
+          <div class="stat-value" id="positionStat">1</div>
         </div>
         <div class="stat-item">
-          <span style="font-size: 0.8rem; color: #666;">Green Spaces</span>
-          <span class="stat-value" id="greenStat">0</span>
+          <div class="stat-label">Green Score</div>
+          <div class="stat-value" id="greenStat">0</div>
         </div>
+      </div>
+      <div class="controls-hint">
+        🖱️ Drag to rotate • 🎲 Roll to move • 🌳 Choose wisely!
       </div>
     </div>
 
     <!-- Temperature Gauge -->
     <div class="temp-gauge">
       <div class="temp-title">🌡️ City Temp</div>
-      <div class="thermometer">
-        <div class="temp-mercury" id="tempMercury"></div>
+      <div class="thermometer-container">
+        <div class="thermometer">
+          <div class="temp-mercury" id="tempMercury"></div>
+        </div>
       </div>
       <div class="temp-value" id="tempValue">35°C</div>
     </div>
 
-    <!-- Board -->
-    <div id="gameBoard">
-      <div class="board-wrapper">
-        <canvas id="boardCanvas"></canvas>
-      </div>
-    </div>
+    <!-- 3D Board -->
+    <canvas id="boardCanvas"></canvas>
 
     <!-- Action Panel -->
     <div class="action-panel">
-      <div class="action-title">Place Land Type</div>
+      <div class="action-title">🏗️ Place Land Type</div>
       <div class="land-options">
         <button class="land-btn forest" data-type="forest">
           <span class="emoji">🌳</span>
           <div>Forest</div>
-          <div class="temp-effect">-3°C</div>
+          <div style="font-size: 0.75rem; opacity: 0.9;">-3°C 🐝</div>
+          <span class="count" id="forestCount">10</span>
         </button>
         <button class="land-btn lawn" data-type="lawn">
           <span class="emoji">🌱</span>
           <div>Lawn</div>
-          <div class="temp-effect">-1°C</div>
+          <div style="font-size: 0.75rem; opacity: 0.9;">-1°C</div>
+          <span class="count" id="lawnCount">15</span>
         </button>
         <button class="land-btn pollinator" data-type="pollinator">
           <span class="emoji">🌼</span>
           <div>Flowers</div>
-          <div class="temp-effect">-2°C</div>
+          <div style="font-size: 0.75rem; opacity: 0.9;">-2°C 🦋</div>
+          <span class="count" id="pollinatorCount">12</span>
         </button>
         <button class="land-btn asphalt" data-type="asphalt">
           <span class="emoji">🏗️</span>
           <div>Asphalt</div>
-          <div class="temp-effect">+4°C</div>
+          <div style="font-size: 0.75rem; opacity: 0.9;">+4°C</div>
+          <span class="count" id="asphaltCount">8</span>
         </button>
+      </div>
+      <div class="resource-info">
+        ⚠️ Limited resources! Choose strategically.
       </div>
     </div>
 
@@ -401,7 +549,7 @@
     </div>
   </div>
 
-  <!-- Win/Lose Modal -->
+  <!-- Modal -->
   <div class="modal" id="gameModal">
     <div class="modal-content">
       <div class="modal-title" id="modalTitle">🎉</div>
@@ -417,165 +565,264 @@
     let greenSpaces = 0;
     let selectedLandType = 'forest';
     let isRolling = false;
+    let canPlace = false;
     const maxPosition = 48;
 
-    // Board path positions (simplified path around board with inner routes)
-    const boardPath = [];
-    const boardSize = 800;
-    const squareSize = 50;
+    // Resource limits
+    const resources = {
+      forest: 10,
+      lawn: 15,
+      pollinator: 12,
+      asphalt: 8
+    };
+
+    // Board data
+    const boardSquares = [];
+    const specialZones = [8, 15, 22, 30, 38]; // City center zones - no forests
+    const blockingNPCs = [12, 25, 35]; // Squares with restrictive NPCs
+
+    // Three.js Setup for 3D Board
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87CEEB);
     
-    // Generate path positions
-    function generatePath() {
-      const positions = [];
-      const center = boardSize / 2;
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 30, 35);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ 
+      canvas: document.getElementById('boardCanvas'),
+      antialias: true 
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 20, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+    // Create 3D Board
+    function createBoard() {
+      const boardSize = 40;
+      const squareSize = 3.5;
+      const gap = 0.2;
       
-      // Outer square path
+      // Generate path positions
+      const path = [];
+      
+      // Bottom row (left to right)
       for (let i = 0; i < 12; i++) {
-        positions.push({ x: 50 + i * 60, y: 50, color: getRandomColor() });
+        path.push({ 
+          x: -boardSize/2 + i * (squareSize + gap),
+          z: -boardSize/2,
+          position: path.length
+        });
       }
-      for (let i = 0; i < 10; i++) {
-        positions.push({ x: 710, y: 50 + i * 60, color: getRandomColor() });
+      
+      // Right column (bottom to top)
+      for (let i = 1; i < 11; i++) {
+        path.push({ 
+          x: boardSize/2 - squareSize,
+          z: -boardSize/2 + i * (squareSize + gap),
+          position: path.length
+        });
       }
+      
+      // Top row (right to left)
       for (let i = 11; i >= 0; i--) {
-        positions.push({ x: 50 + i * 60, y: 650, color: getRandomColor() });
-      }
-      for (let i = 10; i >= 0; i--) {
-        positions.push({ x: 50, y: 50 + i * 60, color: getRandomColor() });
-      }
-      
-      return positions.slice(0, maxPosition);
-    }
-
-    function getRandomColor() {
-      const colors = ['#FFE5B4', '#E0F2F7', '#F0E68C', '#DDA0DD', '#B0E0E6', '#FFDAB9'];
-      return colors[Math.floor(Math.random() * colors.length)];
-    }
-
-    // Initialize board
-    const canvas = document.getElementById('boardCanvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = boardSize;
-    canvas.height = boardSize;
-
-    boardPath.push(...generatePath());
-
-    // Draw board
-    function drawBoard() {
-      ctx.clearRect(0, 0, boardSize, boardSize);
-      
-      // Draw center pond
-      const centerX = boardSize / 2;
-      const centerY = boardSize / 2;
-      const pondRadius = 120;
-      
-      // Pond
-      ctx.fillStyle = '#4DD0E1';
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, pondRadius, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Fountain
-      ctx.fillStyle = '#81D4FA';
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, 30, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Water spray effect
-      ctx.strokeStyle = '#E1F5FE';
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 8; i++) {
-        const angle = (i * Math.PI * 2) / 8;
-        ctx.beginPath();
-        ctx.moveTo(centerX, centerY);
-        ctx.lineTo(
-          centerX + Math.cos(angle) * 25,
-          centerY + Math.sin(angle) * 25
-        );
-        ctx.stroke();
+        path.push({ 
+          x: -boardSize/2 + i * (squareSize + gap),
+          z: boardSize/2 - squareSize,
+          position: path.length
+        });
       }
       
-      // Ducks
-      drawDuck(centerX - 60, centerY - 40);
-      drawDuck(centerX + 50, centerY + 30);
-      drawDuck(centerX - 30, centerY + 50);
+      // Left column (top to bottom)
+      for (let i = 10; i > 0; i--) {
+        path.push({ 
+          x: -boardSize/2,
+          z: -boardSize/2 + i * (squareSize + gap),
+          position: path.length
+        });
+      }
       
-      // Draw path squares
-      boardPath.forEach((pos, index) => {
-        ctx.fillStyle = pos.landType ? getLandColor(pos.landType) : pos.color;
-        ctx.fillRect(pos.x, pos.y, squareSize, squareSize);
+      // Create squares
+      path.slice(0, maxPosition).forEach((pos, index) => {
+        const geometry = new THREE.BoxGeometry(squareSize, 0.5, squareSize);
         
-        ctx.strokeStyle = '#333';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pos.x, pos.y, squareSize, squareSize);
+        let color = new THREE.Color(Math.random() * 0.3 + 0.7, Math.random() * 0.3 + 0.7, Math.random() * 0.2 + 0.8);
         
-        // Draw number
-        ctx.fillStyle = '#333';
-        ctx.font = 'bold 16px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText(index + 1, pos.x + squareSize / 2, pos.y + squareSize / 2 + 5);
-        
-        // Draw land type icon
-        if (pos.landType) {
-          ctx.font = '20px Arial';
-          ctx.fillText(getLandEmoji(pos.landType), pos.x + squareSize / 2, pos.y + squareSize - 10);
+        // Special zones - city center (darker)
+        if (specialZones.includes(index)) {
+          color = new THREE.Color(0.7, 0.7, 0.8);
         }
+        
+        const material = new THREE.MeshStandardMaterial({ 
+          color: color,
+          roughness: 0.7,
+          metalness: 0.2
+        });
+        
+        const square = new THREE.Mesh(geometry, material);
+        square.position.set(pos.x + squareSize/2, 0, pos.z + squareSize/2);
+        square.castShadow = true;
+        square.receiveShadow = true;
+        scene.add(square);
+        
+        // Add number label
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#333';
+        ctx.font = 'bold 48px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(index + 1, 64, 64);
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        const labelMaterial = new THREE.MeshBasicMaterial({ 
+          map: texture,
+          transparent: true
+        });
+        const labelGeometry = new THREE.PlaneGeometry(2, 2);
+        const label = new THREE.Mesh(labelGeometry, labelMaterial);
+        label.position.set(pos.x + squareSize/2, 0.3, pos.z + squareSize/2);
+        label.rotation.x = -Math.PI / 2;
+        scene.add(label);
+        
+        boardSquares.push({ 
+          mesh: square, 
+          position: index,
+          x: pos.x,
+          z: pos.z,
+          landType: null,
+          marker: null
+        });
       });
       
-      // Draw player
-      const playerPos = boardPath[currentPosition];
-      if (playerPos) {
-        ctx.fillStyle = '#FF6B6B';
-        ctx.beginPath();
-        ctx.arc(playerPos.x + squareSize / 2, playerPos.y + squareSize / 2, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'white';
-        ctx.lineWidth = 3;
-        ctx.stroke();
+      // Center pond
+      const pondGeometry = new THREE.CylinderGeometry(8, 8, 0.3, 32);
+      const pondMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x4DD0E1,
+        roughness: 0.3,
+        metalness: 0.5
+      });
+      const pond = new THREE.Mesh(pondGeometry, pondMaterial);
+      pond.position.set(0, -0.1, 0);
+      scene.add(pond);
+      
+      // Fountain
+      const fountainGeometry = new THREE.CylinderGeometry(1, 1, 2, 16);
+      const fountainMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x81D4FA,
+        roughness: 0.4
+      });
+      const fountain = new THREE.Mesh(fountainGeometry, fountainMaterial);
+      fountain.position.set(0, 1, 0);
+      scene.add(fountain);
+    }
+
+    // Create player token
+    const playerGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+    const playerMaterial = new THREE.MeshStandardMaterial({ 
+      color: 0xFF6B6B,
+      emissive: 0xFF3333,
+      emissiveIntensity: 0.5
+    });
+    const player = new THREE.Mesh(playerGeometry, playerMaterial);
+    player.position.y = 1.5;
+    scene.add(player);
+
+    // Update player position on board
+    function updatePlayerPosition() {
+      const square = boardSquares[currentPosition];
+      if (square) {
+        // Smart positioning based on square location
+        let offsetX = 0, offsetZ = 0;
+        
+        if (currentPosition <= 12) {
+          // Bottom row - marker on top
+          offsetZ = -1.5;
+        } else if (currentPosition <= 23) {
+          // Right column - marker on right
+          offsetX = 1.5;
+        } else if (currentPosition <= 35) {
+          // Top row - marker on bottom
+          offsetZ = 1.5;
+        } else {
+          // Left column - marker on left
+          offsetX = -1.5;
+        }
+        
+        player.position.set(
+          square.x + 1.75 + offsetX,
+          1.5,
+          square.z + 1.75 + offsetZ
+        );
       }
     }
 
-    function drawDuck(x, y) {
-      // Simple duck representation
-      ctx.fillStyle = '#FFD54F';
-      ctx.beginPath();
-      ctx.ellipse(x, y, 15, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Head
-      ctx.beginPath();
-      ctx.arc(x + 10, y - 5, 8, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // Beak
-      ctx.fillStyle = '#FF6F00';
-      ctx.beginPath();
-      ctx.moveTo(x + 15, y - 5);
-      ctx.lineTo(x + 20, y - 3);
-      ctx.lineTo(x + 15, y - 1);
-      ctx.fill();
-    }
+    // Mouse controls for rotation
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
 
-    function getLandColor(type) {
-      const colors = {
-        forest: '#10b981',
-        lawn: '#84cc16',
-        pollinator: '#f59e0b',
-        asphalt: '#6b7280'
+    document.getElementById('boardCanvas').addEventListener('mousedown', (e) => {
+      isDragging = true;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (isDragging) {
+        const deltaX = e.clientX - previousMousePosition.x;
+        const deltaY = e.clientY - previousMousePosition.y;
+        
+        scene.rotation.y += deltaX * 0.005;
+        
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      } else {
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    // Touch controls
+    document.getElementById('boardCanvas').addEventListener('touchstart', (e) => {
+      isDragging = true;
+      previousMousePosition = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
       };
-      return colors[type] || '#E0E0E0';
+    });
+
+    document.addEventListener('touchmove', (e) => {
+      if (isDragging) {
+        const deltaX = e.touches[0].clientX - previousMousePosition.x;
+        scene.rotation.y += deltaX * 0.005;
+        previousMousePosition = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY
+        };
+      }
+    });
+
+    document.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    // Animate scene
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
     }
 
-    function getLandEmoji(type) {
-      const emojis = {
-        forest: '🌳',
-        lawn: '🌱',
-        pollinator: '🌼',
-        asphalt: '🏗️'
-      };
-      return emojis[type] || '';
-    }
-
-    // Three.js Dice Setup
+    // Dice Setup
     const diceCanvas = document.getElementById('diceCanvas');
     const diceScene = new THREE.Scene();
     const diceCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
@@ -585,22 +832,20 @@
       antialias: true 
     });
     
-    diceRenderer.setSize(150, 150);
+    diceRenderer.setSize(180, 180);
     diceCamera.position.z = 5;
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-    diceScene.add(ambientLight);
+    const diceLight = new THREE.AmbientLight(0xffffff, 0.8);
+    diceScene.add(diceLight);
     
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
-    directionalLight.position.set(5, 5, 5);
-    diceScene.add(directionalLight);
+    const diceDirectionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+    diceDirectionalLight.position.set(5, 5, 5);
+    diceScene.add(diceDirectionalLight);
 
-    // Create dice
+    // Create dice with edges
     const diceGeometry = new THREE.BoxGeometry(2, 2, 2);
     const diceMaterials = [];
     
-    // Create materials with dots for each face
     for (let i = 1; i <= 6; i++) {
       const canvas = document.createElement('canvas');
       canvas.width = 128;
@@ -620,6 +865,12 @@
     const dice = new THREE.Mesh(diceGeometry, diceMaterials);
     diceScene.add(dice);
 
+    // Add edges to dice
+    const edges = new THREE.EdgesGeometry(diceGeometry);
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x333333, linewidth: 2 });
+    const edgeLines = new THREE.LineSegments(edges, edgeMaterial);
+    dice.add(edgeLines);
+
     function drawDots(ctx, number) {
       const positions = {
         1: [[64, 64]],
@@ -637,7 +888,6 @@
       });
     }
 
-    // Animate dice
     function animateDice() {
       requestAnimationFrame(animateDice);
       
@@ -648,19 +898,18 @@
       
       diceRenderer.render(diceScene, diceCamera);
     }
-    animateDice();
 
-    // Roll dice function
+    // Roll dice
     function rollDice() {
       if (isRolling) return;
       
       isRolling = true;
+      canPlace = false;
       document.getElementById('rollButton').disabled = true;
       
       playRollSound();
       
-      // Animate dice roll
-      const rollDuration = 1000;
+      const rollDuration = 1500;
       const startTime = Date.now();
       const result = Math.floor(Math.random() * 6) + 1;
       
@@ -675,7 +924,6 @@
         if (progress < 1) {
           requestAnimationFrame(animate);
         } else {
-          // Set final rotation based on result
           setDiceFace(result);
           setTimeout(() => {
             movePlayer(result);
@@ -705,37 +953,99 @@
       
       if (currentPosition >= maxPosition) {
         currentPosition = maxPosition - 1;
-        checkWinCondition();
       }
       
       document.getElementById('positionStat').textContent = currentPosition + 1;
-      drawBoard();
+      updatePlayerPosition();
       
-      // Prompt to place land type
-      promptLandPlacement();
+      // Check for special events
+      checkSpecialSquare();
+      
+      canPlace = true;
     }
 
-    function promptLandPlacement() {
-      const currentSquare = boardPath[currentPosition];
-      if (!currentSquare.landType) {
-        placeLandType(selectedLandType);
+    function checkSpecialSquare() {
+      // City center restriction
+      if (specialZones.includes(currentPosition)) {
+        showEvent('🏛️', 'City Center Zone', 'This is a city center! Forests are not allowed here due to building regulations.');
+      }
+      
+      // Blocking NPCs
+      if (blockingNPCs.includes(currentPosition)) {
+        const messages = [
+          ['👨‍💼', 'HOA President', 'The Homeowners Association requires lawns or flowers here. No forests or asphalt!'],
+          ['🏗️', 'City Planner', 'Urban development zone ahead! Consider infrastructure needs.'],
+          ['🌳', 'Environmental Activist', 'Please prioritize green spaces for our wildlife! 🦋']
+        ];
+        const msg = messages[Math.floor(Math.random() * messages.length)];
+        showEvent(msg[0], msg[1], msg[2]);
       }
     }
 
-    function placeLandType(type) {
-      const currentSquare = boardPath[currentPosition];
-      if (currentSquare.landType) return;
+    function showEvent(icon, title, message) {
+      const event = document.createElement('div');
+      event.className = 'event-notification';
+      event.innerHTML = `
+        <div class="event-icon">${icon}</div>
+        <div class="event-title">${title}</div>
+        <div class="event-message">${message}</div>
+        <button class="event-btn" onclick="this.parentElement.remove()">Got it!</button>
+      `;
+      document.body.appendChild(event);
       
-      currentSquare.landType = type;
+      setTimeout(() => {
+        if (event.parentElement) event.remove();
+      }, 5000);
+    }
+
+    function placeLandType(type) {
+      if (!canPlace) {
+        showEvent('⚠️', 'Wait!', 'Please roll the dice first!');
+        return;
+      }
+      
+      if (resources[type] <= 0) {
+        showEvent('❌', 'No Resources', `You're out of ${type} tiles! Choose something else.`);
+        return;
+      }
+      
+      const square = boardSquares[currentPosition];
+      if (square.landType) {
+        showEvent('⚠️', 'Already Placed', 'This square already has a land type!');
+        return;
+      }
+      
+      // City center restriction
+      if (specialZones.includes(currentPosition) && type === 'forest') {
+        showEvent('🚫', 'Not Allowed', 'Forests cannot be placed in city center zones!');
+        return;
+      }
+      
+      // Check adjacent squares for strategic rules
+      if (!checkPlacementRules(type, currentPosition)) {
+        return;
+      }
+      
+      // Animate icon flying
+      animateIconPlacement(type);
+      
+      // Place land type
+      square.landType = type;
+      resources[type]--;
+      updateResourceCounts();
+      
+      // Update square color
+      const colors = {
+        forest: 0x10b981,
+        lawn: 0x84cc16,
+        pollinator: 0xf59e0b,
+        asphalt: 0x6b7280
+      };
+      square.mesh.material.color.setHex(colors[type]);
       
       // Update temperature
-      const tempChanges = {
-        forest: -3,
-        lawn: -1,
-        pollinator: -2,
-        asphalt: 4
-      };
-      
+      const tempChanges = { forest: -3, lawn: -1, pollinator: -2, asphalt: 4 };
+      const oldTemp = temperature;
       temperature += tempChanges[type];
       temperature = Math.max(15, Math.min(45, temperature));
       
@@ -744,52 +1054,112 @@
         document.getElementById('greenStat').textContent = greenSpaces;
       }
       
-      updateTemperature();
-      drawBoard();
-      
-      // Add bees for forest
-      if (type === 'forest') {
-        addBees(currentSquare);
-      }
-      
+      updateTemperature(oldTemp < temperature);
       playPlaceSound();
+      
+      canPlace = false;
       checkWinCondition();
     }
 
-    function addBees(square) {
-      for (let i = 0; i < 3; i++) {
-        const bee = document.createElement('div');
-        bee.className = 'bee';
-        bee.textContent = '🐝';
-        bee.style.left = square.x + 'px';
-        bee.style.top = square.y + 'px';
-        bee.style.animationDelay = i * 0.3 + 's';
-        document.body.appendChild(bee);
-        
-        setTimeout(() => {
-          bee.remove();
-        }, 6000);
+    function checkPlacementRules(type, position) {
+      const adjacentPositions = [position - 1, position + 1];
+      
+      for (let adjPos of adjacentPositions) {
+        if (adjPos >= 0 && adjPos < maxPosition) {
+          const adjSquare = boardSquares[adjPos];
+          
+          // Asphalt kills adjacent forests
+          if (type === 'asphalt' && adjSquare.landType === 'forest') {
+            showEvent('⚠️', 'Environmental Damage', 'Placing asphalt next to a forest will harm the ecosystem!');
+            return true; // Allow but warn
+          }
+          
+          // Pollinator strips need green spaces nearby
+          if (type === 'pollinator') {
+            const hasGreenNearby = adjacentPositions.some(p => {
+              const sq = boardSquares[p];
+              return sq && (sq.landType === 'forest' || sq.landType === 'lawn');
+            });
+            
+            if (!hasGreenNearby) {
+              showEvent('💐', 'Better Together', 'Pollinator strips work best near forests or lawns for maximum biodiversity!');
+            }
+          }
+        }
       }
+      
+      return true;
     }
 
-    function updateTemperature() {
+    function animateIconPlacement(type) {
+      const emojis = { forest: '🌳', lawn: '🌱', pollinator: '🌼', asphalt: '🏗️' };
+      const panel = document.querySelector(`.land-btn.${type}`);
+      const panelRect = panel.getBoundingClientRect();
+      
+      const icon = document.createElement('div');
+      icon.className = 'flying-icon';
+      icon.textContent = emojis[type];
+      icon.style.left = panelRect.left + panelRect.width / 2 + 'px';
+      icon.style.top = panelRect.top + panelRect.height / 2 + 'px';
+      
+      document.body.appendChild(icon);
+      
+      setTimeout(() => {
+        const square = boardSquares[currentPosition];
+        const boardRect = document.getElementById('boardCanvas').getBoundingClientRect();
+        icon.style.left = boardRect.left + boardRect.width / 2 + 'px';
+        icon.style.top = boardRect.top + boardRect.height / 2 + 'px';
+      }, 50);
+      
+      setTimeout(() => icon.remove(), 1000);
+    }
+
+    function updateResourceCounts() {
+      document.getElementById('forestCount').textContent = resources.forest;
+      document.getElementById('lawnCount').textContent = resources.lawn;
+      document.getElementById('pollinatorCount').textContent = resources.pollinator;
+      document.getElementById('asphaltCount').textContent = resources.asphalt;
+    }
+
+    function updateTemperature(isHeating) {
       document.getElementById('tempValue').textContent = temperature + '°C';
       
       const mercuryHeight = ((45 - temperature) / 30) * 100;
       document.getElementById('tempMercury').style.height = mercuryHeight + '%';
+      
+      // Particle effects
+      const gauge = document.querySelector('.temp-gauge');
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          const particle = document.createElement('div');
+          particle.className = `temp-particle ${isHeating ? 'heating-particle' : 'cooling-particle'}`;
+          particle.style.left = Math.random() * 100 + 'px';
+          particle.style.top = '200px';
+          gauge.appendChild(particle);
+          
+          setTimeout(() => particle.remove(), 2000);
+        }, i * 100);
+      }
+      
+      // Heat wave effect
+      if (temperature > 38) {
+        if (!document.querySelector('.heat-wave')) {
+          const heatWave = document.createElement('div');
+          heatWave.className = 'heat-wave';
+          heatWave.textContent = '🔥';
+          gauge.querySelector('.thermometer-container').appendChild(heatWave);
+        }
+      } else {
+        const heatWave = document.querySelector('.heat-wave');
+        if (heatWave) heatWave.remove();
+      }
     }
 
     function checkWinCondition() {
-      if (temperature <= 20 && greenSpaces >= 15) {
-        showModal('🎉 Victory!', 'Amazing! You created a cool, biodiverse city! The temperature is perfect and nature is thriving!');
+      if (temperature <= 20 && greenSpaces >= 20) {
+        showModal('🎉 Perfect City!', 'Incredible! You created an eco-friendly city at ' + temperature + '°C with amazing biodiversity!');
       } else if (temperature >= 42) {
-        showModal('🌡️ Too Hot!', 'The city is overheating! Try placing more forests and green spaces to cool things down.');
-      } else if (currentPosition >= maxPosition - 1) {
-        if (temperature <= 25) {
-          showModal('🎊 Great Job!', `You finished the game! Final temperature: ${temperature}°C. The city is much cooler!`);
-        } else {
-          showModal('🌡️ Good Try!', `You finished the game but the city is still warm at ${temperature}°C. Try more green spaces next time!`);
-        }
+        showModal('🌡️ Heat Crisis!', 'The city is dangerously hot! The residents are suffering from extreme heat.');
       }
     }
 
@@ -804,16 +1174,12 @@
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const oscillator = audioCtx.createOscillator();
       const gainNode = audioCtx.createGain();
-      
       oscillator.connect(gainNode);
       gainNode.connect(audioCtx.destination);
-      
       oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
       oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
-      
       gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-      
       oscillator.start(audioCtx.currentTime);
       oscillator.stop(audioCtx.currentTime + 0.3);
     }
@@ -822,14 +1188,11 @@
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const oscillator = audioCtx.createOscillator();
       const gainNode = audioCtx.createGain();
-      
       oscillator.connect(gainNode);
       gainNode.connect(audioCtx.destination);
-      
       oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
       gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-      
       oscillator.start(audioCtx.currentTime);
       oscillator.stop(audioCtx.currentTime + 0.2);
     }
@@ -842,13 +1205,23 @@
         document.querySelectorAll('.land-btn').forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
         selectedLandType = btn.dataset.type;
+        placeLandType(selectedLandType);
       });
     });
 
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
     // Initialize
+    createBoard();
+    updatePlayerPosition();
+    updateTemperature(false);
+    animate();
+    animateDice();
     document.querySelector('.land-btn.forest').classList.add('selected');
-    drawBoard();
-    updateTemperature();
   </script>
 </body>
 </html>

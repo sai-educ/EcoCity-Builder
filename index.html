@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoCity Builder - Cool the City!</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .game-container {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* Board Area */
+    #gameBoard {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .board-wrapper {
+      position: relative;
+      background: #f0f8ff;
+      border: 8px solid #8B4513;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      width: 90%;
+      max-width: 800px;
+      aspect-ratio: 1;
+    }
+
+    canvas#boardCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+    }
+
+    /* Temperature Gauge */
+    .temp-gauge {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      width: 100px;
+      text-align: center;
+    }
+
+    .temp-title {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .thermometer {
+      position: relative;
+      width: 40px;
+      height: 200px;
+      background: linear-gradient(to top, #4ade80 0%, #fbbf24 50%, #ef4444 100%);
+      border-radius: 20px;
+      margin: 0 auto;
+      border: 3px solid #333;
+      overflow: hidden;
+    }
+
+    .temp-mercury {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.7);
+      transition: height 0.5s ease;
+      border-radius: 20px 20px 0 0;
+    }
+
+    .temp-value {
+      margin-top: 15px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #333;
+    }
+
+    /* Dice Container */
+    .dice-container {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+
+    #diceCanvas {
+      width: 150px;
+      height: 150px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .roll-button {
+      margin-top: 15px;
+      padding: 15px 30px;
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+      border: none;
+      border-radius: 50px;
+      color: white;
+      font-weight: bold;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .roll-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    .roll-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Action Panel */
+    .action-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      min-width: 250px;
+    }
+
+    .action-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .land-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .land-btn {
+      padding: 12px;
+      border: 3px solid transparent;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+    }
+
+    .land-btn.forest {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+    }
+
+    .land-btn.lawn {
+      background: linear-gradient(135deg, #84cc16, #65a30d);
+      color: white;
+    }
+
+    .land-btn.pollinator {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: white;
+    }
+
+    .land-btn.asphalt {
+      background: linear-gradient(135deg, #6b7280, #4b5563);
+      color: white;
+    }
+
+    .land-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .land-btn.selected {
+      border-color: #333;
+      box-shadow: 0 0 0 3px #ffd93d;
+    }
+
+    .land-btn .emoji {
+      font-size: 1.5rem;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .land-btn .temp-effect {
+      font-size: 0.75rem;
+      opacity: 0.9;
+    }
+
+    /* Bee Animation */
+    @keyframes flyAround {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(10px, -10px) rotate(90deg); }
+      50% { transform: translate(0, -20px) rotate(180deg); }
+      75% { transform: translate(-10px, -10px) rotate(270deg); }
+      100% { transform: translate(0, 0) rotate(360deg); }
+    }
+
+    .bee {
+      position: absolute;
+      font-size: 20px;
+      animation: flyAround 3s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Info Panel */
+    .info-panel {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      max-width: 300px;
+    }
+
+    .game-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #10b981, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .game-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #333;
+    }
+
+    /* Win/Lose Modal */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      text-align: center;
+      max-width: 500px;
+    }
+
+    .modal-title {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .modal-message {
+      font-size: 1.2rem;
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .modal-btn {
+      padding: 15px 30px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border: none;
+      border-radius: 50px;
+      color: white;
+      font-weight: bold;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <!-- Info Panel -->
+    <div class="info-panel">
+      <div class="game-title">🌱 EcoCity Builder</div>
+      <p style="font-size: 0.85rem; color: #666; line-height: 1.4;">
+        Make sustainable choices to cool the city and increase biodiversity!
+      </p>
+      <div class="game-stats">
+        <div class="stat-item">
+          <span style="font-size: 0.8rem; color: #666;">Position</span>
+          <span class="stat-value" id="positionStat">1</span>
+        </div>
+        <div class="stat-item">
+          <span style="font-size: 0.8rem; color: #666;">Green Spaces</span>
+          <span class="stat-value" id="greenStat">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Temperature Gauge -->
+    <div class="temp-gauge">
+      <div class="temp-title">🌡️ City Temp</div>
+      <div class="thermometer">
+        <div class="temp-mercury" id="tempMercury"></div>
+      </div>
+      <div class="temp-value" id="tempValue">35°C</div>
+    </div>
+
+    <!-- Board -->
+    <div id="gameBoard">
+      <div class="board-wrapper">
+        <canvas id="boardCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Action Panel -->
+    <div class="action-panel">
+      <div class="action-title">Place Land Type</div>
+      <div class="land-options">
+        <button class="land-btn forest" data-type="forest">
+          <span class="emoji">🌳</span>
+          <div>Forest</div>
+          <div class="temp-effect">-3°C</div>
+        </button>
+        <button class="land-btn lawn" data-type="lawn">
+          <span class="emoji">🌱</span>
+          <div>Lawn</div>
+          <div class="temp-effect">-1°C</div>
+        </button>
+        <button class="land-btn pollinator" data-type="pollinator">
+          <span class="emoji">🌼</span>
+          <div>Flowers</div>
+          <div class="temp-effect">-2°C</div>
+        </button>
+        <button class="land-btn asphalt" data-type="asphalt">
+          <span class="emoji">🏗️</span>
+          <div>Asphalt</div>
+          <div class="temp-effect">+4°C</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dice Container -->
+    <div class="dice-container">
+      <canvas id="diceCanvas"></canvas>
+      <button class="roll-button" id="rollButton">🎲 Roll Dice</button>
+    </div>
+  </div>
+
+  <!-- Win/Lose Modal -->
+  <div class="modal" id="gameModal">
+    <div class="modal-content">
+      <div class="modal-title" id="modalTitle">🎉</div>
+      <div class="modal-message" id="modalMessage"></div>
+      <button class="modal-btn" onclick="location.reload()">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    // Game State
+    let currentPosition = 0;
+    let temperature = 35;
+    let greenSpaces = 0;
+    let selectedLandType = 'forest';
+    let isRolling = false;
+    const maxPosition = 48;
+
+    // Board path positions (simplified path around board with inner routes)
+    const boardPath = [];
+    const boardSize = 800;
+    const squareSize = 50;
+    
+    // Generate path positions
+    function generatePath() {
+      const positions = [];
+      const center = boardSize / 2;
+      
+      // Outer square path
+      for (let i = 0; i < 12; i++) {
+        positions.push({ x: 50 + i * 60, y: 50, color: getRandomColor() });
+      }
+      for (let i = 0; i < 10; i++) {
+        positions.push({ x: 710, y: 50 + i * 60, color: getRandomColor() });
+      }
+      for (let i = 11; i >= 0; i--) {
+        positions.push({ x: 50 + i * 60, y: 650, color: getRandomColor() });
+      }
+      for (let i = 10; i >= 0; i--) {
+        positions.push({ x: 50, y: 50 + i * 60, color: getRandomColor() });
+      }
+      
+      return positions.slice(0, maxPosition);
+    }
+
+    function getRandomColor() {
+      const colors = ['#FFE5B4', '#E0F2F7', '#F0E68C', '#DDA0DD', '#B0E0E6', '#FFDAB9'];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    // Initialize board
+    const canvas = document.getElementById('boardCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = boardSize;
+    canvas.height = boardSize;
+
+    boardPath.push(...generatePath());
+
+    // Draw board
+    function drawBoard() {
+      ctx.clearRect(0, 0, boardSize, boardSize);
+      
+      // Draw center pond
+      const centerX = boardSize / 2;
+      const centerY = boardSize / 2;
+      const pondRadius = 120;
+      
+      // Pond
+      ctx.fillStyle = '#4DD0E1';
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, pondRadius, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Fountain
+      ctx.fillStyle = '#81D4FA';
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 30, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Water spray effect
+      ctx.strokeStyle = '#E1F5FE';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI * 2) / 8;
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(
+          centerX + Math.cos(angle) * 25,
+          centerY + Math.sin(angle) * 25
+        );
+        ctx.stroke();
+      }
+      
+      // Ducks
+      drawDuck(centerX - 60, centerY - 40);
+      drawDuck(centerX + 50, centerY + 30);
+      drawDuck(centerX - 30, centerY + 50);
+      
+      // Draw path squares
+      boardPath.forEach((pos, index) => {
+        ctx.fillStyle = pos.landType ? getLandColor(pos.landType) : pos.color;
+        ctx.fillRect(pos.x, pos.y, squareSize, squareSize);
+        
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pos.x, pos.y, squareSize, squareSize);
+        
+        // Draw number
+        ctx.fillStyle = '#333';
+        ctx.font = 'bold 16px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(index + 1, pos.x + squareSize / 2, pos.y + squareSize / 2 + 5);
+        
+        // Draw land type icon
+        if (pos.landType) {
+          ctx.font = '20px Arial';
+          ctx.fillText(getLandEmoji(pos.landType), pos.x + squareSize / 2, pos.y + squareSize - 10);
+        }
+      });
+      
+      // Draw player
+      const playerPos = boardPath[currentPosition];
+      if (playerPos) {
+        ctx.fillStyle = '#FF6B6B';
+        ctx.beginPath();
+        ctx.arc(playerPos.x + squareSize / 2, playerPos.y + squareSize / 2, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    function drawDuck(x, y) {
+      // Simple duck representation
+      ctx.fillStyle = '#FFD54F';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 15, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Head
+      ctx.beginPath();
+      ctx.arc(x + 10, y - 5, 8, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Beak
+      ctx.fillStyle = '#FF6F00';
+      ctx.beginPath();
+      ctx.moveTo(x + 15, y - 5);
+      ctx.lineTo(x + 20, y - 3);
+      ctx.lineTo(x + 15, y - 1);
+      ctx.fill();
+    }
+
+    function getLandColor(type) {
+      const colors = {
+        forest: '#10b981',
+        lawn: '#84cc16',
+        pollinator: '#f59e0b',
+        asphalt: '#6b7280'
+      };
+      return colors[type] || '#E0E0E0';
+    }
+
+    function getLandEmoji(type) {
+      const emojis = {
+        forest: '🌳',
+        lawn: '🌱',
+        pollinator: '🌼',
+        asphalt: '🏗️'
+      };
+      return emojis[type] || '';
+    }
+
+    // Three.js Dice Setup
+    const diceCanvas = document.getElementById('diceCanvas');
+    const diceScene = new THREE.Scene();
+    const diceCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+    const diceRenderer = new THREE.WebGLRenderer({ 
+      canvas: diceCanvas, 
+      alpha: true,
+      antialias: true 
+    });
+    
+    diceRenderer.setSize(150, 150);
+    diceCamera.position.z = 5;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    diceScene.add(ambientLight);
+    
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+    directionalLight.position.set(5, 5, 5);
+    diceScene.add(directionalLight);
+
+    // Create dice
+    const diceGeometry = new THREE.BoxGeometry(2, 2, 2);
+    const diceMaterials = [];
+    
+    // Create materials with dots for each face
+    for (let i = 1; i <= 6; i++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const context = canvas.getContext('2d');
+      
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 128, 128);
+      
+      context.fillStyle = '#000000';
+      drawDots(context, i);
+      
+      const texture = new THREE.CanvasTexture(canvas);
+      diceMaterials.push(new THREE.MeshStandardMaterial({ map: texture }));
+    }
+    
+    const dice = new THREE.Mesh(diceGeometry, diceMaterials);
+    diceScene.add(dice);
+
+    function drawDots(ctx, number) {
+      const positions = {
+        1: [[64, 64]],
+        2: [[32, 32], [96, 96]],
+        3: [[32, 32], [64, 64], [96, 96]],
+        4: [[32, 32], [96, 32], [32, 96], [96, 96]],
+        5: [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]],
+        6: [[32, 32], [96, 32], [32, 64], [96, 64], [32, 96], [96, 96]]
+      };
+      
+      positions[number].forEach(([x, y]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Animate dice
+    function animateDice() {
+      requestAnimationFrame(animateDice);
+      
+      if (!isRolling) {
+        dice.rotation.x += 0.01;
+        dice.rotation.y += 0.01;
+      }
+      
+      diceRenderer.render(diceScene, diceCamera);
+    }
+    animateDice();
+
+    // Roll dice function
+    function rollDice() {
+      if (isRolling) return;
+      
+      isRolling = true;
+      document.getElementById('rollButton').disabled = true;
+      
+      playRollSound();
+      
+      // Animate dice roll
+      const rollDuration = 1000;
+      const startTime = Date.now();
+      const result = Math.floor(Math.random() * 6) + 1;
+      
+      function animate() {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / rollDuration, 1);
+        
+        dice.rotation.x += 0.3 * (1 - progress);
+        dice.rotation.y += 0.3 * (1 - progress);
+        dice.rotation.z += 0.3 * (1 - progress);
+        
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          // Set final rotation based on result
+          setDiceFace(result);
+          setTimeout(() => {
+            movePlayer(result);
+            isRolling = false;
+            document.getElementById('rollButton').disabled = false;
+          }, 500);
+        }
+      }
+      animate();
+    }
+
+    function setDiceFace(number) {
+      const rotations = {
+        1: { x: 0, y: 0, z: 0 },
+        2: { x: 0, y: Math.PI / 2, z: 0 },
+        3: { x: 0, y: 0, z: Math.PI / 2 },
+        4: { x: 0, y: 0, z: -Math.PI / 2 },
+        5: { x: -Math.PI / 2, y: 0, z: 0 },
+        6: { x: Math.PI, y: 0, z: 0 }
+      };
+      
+      dice.rotation.set(rotations[number].x, rotations[number].y, rotations[number].z);
+    }
+
+    function movePlayer(steps) {
+      currentPosition += steps;
+      
+      if (currentPosition >= maxPosition) {
+        currentPosition = maxPosition - 1;
+        checkWinCondition();
+      }
+      
+      document.getElementById('positionStat').textContent = currentPosition + 1;
+      drawBoard();
+      
+      // Prompt to place land type
+      promptLandPlacement();
+    }
+
+    function promptLandPlacement() {
+      const currentSquare = boardPath[currentPosition];
+      if (!currentSquare.landType) {
+        placeLandType(selectedLandType);
+      }
+    }
+
+    function placeLandType(type) {
+      const currentSquare = boardPath[currentPosition];
+      if (currentSquare.landType) return;
+      
+      currentSquare.landType = type;
+      
+      // Update temperature
+      const tempChanges = {
+        forest: -3,
+        lawn: -1,
+        pollinator: -2,
+        asphalt: 4
+      };
+      
+      temperature += tempChanges[type];
+      temperature = Math.max(15, Math.min(45, temperature));
+      
+      if (type !== 'asphalt') {
+        greenSpaces++;
+        document.getElementById('greenStat').textContent = greenSpaces;
+      }
+      
+      updateTemperature();
+      drawBoard();
+      
+      // Add bees for forest
+      if (type === 'forest') {
+        addBees(currentSquare);
+      }
+      
+      playPlaceSound();
+      checkWinCondition();
+    }
+
+    function addBees(square) {
+      for (let i = 0; i < 3; i++) {
+        const bee = document.createElement('div');
+        bee.className = 'bee';
+        bee.textContent = '🐝';
+        bee.style.left = square.x + 'px';
+        bee.style.top = square.y + 'px';
+        bee.style.animationDelay = i * 0.3 + 's';
+        document.body.appendChild(bee);
+        
+        setTimeout(() => {
+          bee.remove();
+        }, 6000);
+      }
+    }
+
+    function updateTemperature() {
+      document.getElementById('tempValue').textContent = temperature + '°C';
+      
+      const mercuryHeight = ((45 - temperature) / 30) * 100;
+      document.getElementById('tempMercury').style.height = mercuryHeight + '%';
+    }
+
+    function checkWinCondition() {
+      if (temperature <= 20 && greenSpaces >= 15) {
+        showModal('🎉 Victory!', 'Amazing! You created a cool, biodiverse city! The temperature is perfect and nature is thriving!');
+      } else if (temperature >= 42) {
+        showModal('🌡️ Too Hot!', 'The city is overheating! Try placing more forests and green spaces to cool things down.');
+      } else if (currentPosition >= maxPosition - 1) {
+        if (temperature <= 25) {
+          showModal('🎊 Great Job!', `You finished the game! Final temperature: ${temperature}°C. The city is much cooler!`);
+        } else {
+          showModal('🌡️ Good Try!', `You finished the game but the city is still warm at ${temperature}°C. Try more green spaces next time!`);
+        }
+      }
+    }
+
+    function showModal(title, message) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      document.getElementById('gameModal').classList.add('active');
+    }
+
+    // Sound effects
+    function playRollSound() {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+      
+      gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function playPlaceSound() {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+      gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+      
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.2);
+    }
+
+    // Event listeners
+    document.getElementById('rollButton').addEventListener('click', rollDice);
+    
+    document.querySelectorAll('.land-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.land-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedLandType = btn.dataset.type;
+      });
+    });
+
+    // Initialize
+    document.querySelector('.land-btn.forest').classList.add('selected');
+    drawBoard();
+    updateTemperature();
+  </script>
+</body>
+</html>
